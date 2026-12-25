@@ -8,9 +8,37 @@ I removed the original Dockerfile and docker-compose.yml to write my own.
 
 Check out the [post](https://testdriven.io/blog/fastapi-crud).
 
-## Run locally with Docker
+## Run with Docker Compose
 
-No Compose yet. Two containers are on one user-defined network, database data is in a named volume.
+This starts three containers: `api`, `db` (PostgreSQL) and `cache` (Redis, the app does not use it yet).
+
+1. Create your `.env` file and set your own password in it (letters and numbers only):
+
+```sh
+cp .env.example .env
+```
+
+2. Start everything:
+
+```sh
+docker compose up -d --build
+docker compose ps
+```
+
+3. Test:
+
+```sh
+curl localhost:8000/ping
+curl localhost:8000/notes/
+```
+
+`docker compose down` stops everything and keeps the notes. `docker compose down -v` also deletes the database.
+
+Set the password before the first start. PostgreSQL saves it in the volume, so changing `.env` later does not change it.
+
+## Run manually, without Compose
+
+Two containers are on one user-defined network, database data is in a named volume.
 
 1. Create the network and the volume:
 
@@ -38,7 +66,7 @@ docker run -d --name db --network capstone-net \
 docker build -t capstone-api ./src
 ```
 
-4. Start the API. The host in `DATABASE_URL` is `db`, which is the container name. Docker DNS is on the network that resolves it:
+4. Start the API. The host in `DATABASE_URL` is `db`, which is the container name. Docker DNS on the network resolves it:
 
 ```sh
 docker run -d --name api --network capstone-net \
