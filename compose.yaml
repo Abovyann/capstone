@@ -1,0 +1,36 @@
+services:
+  db:  
+    healthcheck:
+      test: pg_isready -h 127.0.0.1 -p 5432 -U postgres
+      interval: 3s
+      timeout: 3s
+      retries: 10
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: capstone
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    restart: unless-stopped
+  api:
+    build: ./src
+    environment:
+      DATABASE_URL: postgresql://postgres:${DB_PASSWORD}@db:5432/capstone
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      cache:
+        condition: service_healthy
+    restart: unless-stopped
+  cache:
+    healthcheck:
+      test: redis-cli ping
+      interval: 3s
+      timeout: 3s
+      retries: 10
+    image: redis:7-alpine
+    restart: unless-stopped
+volumes:
+  pgdata:
